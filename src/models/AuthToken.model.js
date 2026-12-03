@@ -2,11 +2,9 @@ import mongoose from "mongoose";
 
 export const AUTH_TOKEN_PURPOSES = Object.freeze({
   PASSWORD_RESET: "password_reset",
-  EMAIL_VERIFICATION: "email_verification",
 });
 
-// Single-use secrets (reset links and email links). Only a hash is
-// stored; the raw value exists only in the message delivered to the user.
+// Only a hash of the single-use password reset token is stored.
 const authTokenSchema = new mongoose.Schema(
   {
     user: {

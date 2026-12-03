@@ -51,12 +51,9 @@ const authConfig = Object.freeze({
     process.env.PASSWORD_RESET_TOKEN_TTL_MINUTES,
     15,
   ),
-  emailVerificationTokenTtlMinutes: toInt(
-    process.env.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES,
-    24 * 60,
-  ),
-  verificationResendCooldownSeconds: toInt(
-    process.env.VERIFICATION_RESEND_COOLDOWN_SECONDS,
+  passwordResetCooldownSeconds: toInt(
+    process.env.PASSWORD_RESET_COOLDOWN_SECONDS ??
+      process.env.VERIFICATION_RESEND_COOLDOWN_SECONDS,
     60,
   ),
 });

@@ -194,17 +194,4 @@ export const resetPasswordValidator = (body) => {
   return result(ctx, { token, password });
 };
 
-export const emailVerificationRequestValidator = (body) => {
-  const ctx = createContext(body, ["email"]);
-  return result(ctx, { email: readEmail(ctx) });
-};
-
-export const emailVerificationConfirmValidator = (body) => {
-  const ctx = createContext(body, ["token"]);
-  const token = readString(ctx, "token", { label: "Verification token" });
-  if (token && !RESET_TOKEN_REGEX.test(token)) {
-    ctx.errors.push({ field: "token", message: "Verification token is invalid." });
-  }
-  return result(ctx, { token });
-};
 

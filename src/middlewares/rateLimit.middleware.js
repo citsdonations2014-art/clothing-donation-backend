@@ -60,9 +60,12 @@ export const passwordResetLimiter = createLimiter({
   limit: envInt("PASSWORD_RESET_RATE_LIMIT_PER_IP", 5),
 });
 
-export const verificationLimiter = createLimiter({
+export const resetPasswordTokenLimiter = createLimiter({
   windowMs: 15 * MINUTE,
-  limit: envInt("VERIFICATION_RATE_LIMIT_PER_IP", 10),
+  limit: envInt(
+    "RESET_PASSWORD_TOKEN_RATE_LIMIT_PER_IP",
+    envInt("VERIFICATION_RATE_LIMIT_PER_IP", 10),
+  ),
 });
 
 export const refreshLimiter = createLimiter({

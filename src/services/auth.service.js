@@ -17,7 +17,8 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from "../utils/token.js";
-import { assertEmailDeliveryAvailable, sendEmail } from "./delivery.service.js";
+import { assertEmailDeliveryAvailable, sendEmail } from "./mail.service.js";
+import resetPasswordTemplate from "./templates/resetPasswordTemplate.js";
 import {
   consumeLinkToken,
   isInCooldown,
@@ -78,7 +79,6 @@ export const registerDonor = async ({
       mobileNumber,
       password: await hashPassword(password),
       role: ROLES.DONOR,
-      isEmailVerified: false,
     });
   } catch (error) {
     if (error?.code === 11000) {
@@ -227,10 +227,15 @@ export const forgotPassword = async ({ identifier }) => {
     ttlMinutes: authConfig.passwordResetTokenTtlMinutes,
   });
   const link = `${authConfig.clientUrl}/reset-password?token=${token}`;
+  const { html, text } = resetPasswordTemplate({
+    resetLink: link,
+    expiryMinutes: authConfig.passwordResetTokenTtlMinutes,
+  });
   await sendEmail({
     to: user.email,
     subject: "Reset your password",
-    text: `Reset your password using this link: ${link}\nIt expires in ${authConfig.passwordResetTokenTtlMinutes} minutes. If you did not request this, you can ignore this email.`,
+    text,
+    html,
   });
 
   return authConfig.exposeDevTokens ? { debugToken: token } : {};
@@ -253,7 +258,6 @@ export const resetPassword = async ({ token, password }) => {
 
   user.password = await hashPassword(password);
   user.passwordChangedAt = new Date();
-  user.isEmailVerified = true;
   await user.save();
 
   await revokeAllSessions(user._id, "password_reset");

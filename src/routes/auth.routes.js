@@ -7,13 +7,11 @@ import {
   loginAccountLimiter,
   loginIpLimiter,
   passwordResetLimiter,
+  resetPasswordTokenLimiter,
   refreshLimiter,
   registerLimiter,
-  verificationLimiter,
 } from "../middlewares/rateLimit.middleware.js";
 import {
-  emailVerificationConfirmValidator,
-  emailVerificationRequestValidator,
   forgotPasswordValidator,
   loginValidator,
   registerValidator,
@@ -52,21 +50,8 @@ router.post(
 );
 router.post(
   "/reset-password",
-  verificationLimiter,
+  resetPasswordTokenLimiter,
   validate(resetPasswordValidator),
   authController.resetPassword,
-);
-
-router.post(
-  "/verify-email/request",
-  verificationLimiter,
-  validate(emailVerificationRequestValidator),
-  authController.requestEmailVerification,
-);
-router.post(
-  "/verify-email/confirm",
-  verificationLimiter,
-  validate(emailVerificationConfirmValidator),
-  authController.confirmEmailVerification,
 );
 export default router;
