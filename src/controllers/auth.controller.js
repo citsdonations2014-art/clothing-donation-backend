@@ -44,29 +44,10 @@ const withDebug = (data, debugToken) =>
 
 export const register = asyncHandler(async (req, res) => {
   const user = await authService.registerDonor(req.body);
-
-  // Verification is best-effort: a delivery failure must not undo a
-  // successful registration (the user can request a new link).
-  let verification = { sent: false };
-  try {
-    verification = await verificationService.sendEmailVerification(user);
-  } catch (error) {
-    console.error(`[auth] verification email not sent: ${error.name}`);
-  }
-
   return sendSuccess(res, {
     statusCode: 201,
     message: "Registration successful",
-    data: withDebug(
-      {
-        user: user.toSafeObject(),
-        verification: {
-          emailVerificationSent: verification.sent,
-          loginRequires: authConfig.loginVerificationPolicy,
-        },
-      },
-      verification.debugToken,
-    ),
+    data: { user: user.toSafeObject() },
   });
 });
 

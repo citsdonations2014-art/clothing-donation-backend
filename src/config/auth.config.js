@@ -13,18 +13,6 @@ const toList = (value, fallback) =>
 
 const isProduction = process.env.NODE_ENV === "production";
 
-// Values a login may require before credentials are issued.
-export const VERIFICATION_POLICIES = Object.freeze([
-  "none",
-  "email",
-]);
-
-const loginVerificationPolicy = VERIFICATION_POLICIES.includes(
-  process.env.AUTH_LOGIN_VERIFICATION_POLICY,
-)
-  ? process.env.AUTH_LOGIN_VERIFICATION_POLICY
-  : "none";
-
 const authConfig = Object.freeze({
   isProduction,
   // Development-only convenience: one-time tokens are echoed in API responses
@@ -58,8 +46,6 @@ const authConfig = Object.freeze({
     "http://localhost:5174",
   ]),
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
-
-  loginVerificationPolicy,
 
   passwordResetTokenTtlMinutes: toInt(
     process.env.PASSWORD_RESET_TOKEN_TTL_MINUTES,

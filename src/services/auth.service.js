@@ -90,15 +90,6 @@ export const registerDonor = async ({
   }
 };
 
-const isVerifiedForLogin = (user) => {
-  switch (authConfig.loginVerificationPolicy) {
-    case "email":
-      return user.isEmailVerified;
-    default:
-      return true;
-  }
-};
-
 const createSession = async (user, meta = {}) => {
   const sessionId = new mongoose.Types.ObjectId();
   const refresh = signRefreshToken({ userId: user._id, sessionId });
@@ -138,12 +129,6 @@ export const login = async ({ identifier, password }, meta) => {
   }
 
   if (!user.isActive) throw accountInactive();
-  if (!isVerifiedForLogin(user)) {
-    throw new ApiError(403, ERROR_MESSAGES.accountNotVerified, {
-      errorCode: ERROR_CODES.ACCOUNT_NOT_VERIFIED,
-      details: { policy: authConfig.loginVerificationPolicy },
-    });
-  }
 
   const tokens = await createSession(user, meta);
   user.lastLoginAt = new Date();

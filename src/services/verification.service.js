@@ -59,7 +59,7 @@ const invalidCode = () =>
 const canReceiveVerification = (user) =>
   user && !user.isDeleted && user.isActive;
 
-/** Sends a verification link to a user. Used after registration and on resend. */
+/** Sends an optional verification link when explicitly requested. */
 export const sendEmailVerification = async (user) => {
   if (!isEmailDeliveryAvailable() || !user.email || user.isEmailVerified) {
     return { sent: false };
