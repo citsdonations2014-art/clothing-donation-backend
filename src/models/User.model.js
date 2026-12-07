@@ -49,16 +49,12 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Path validators don't run on unset paths, so this lives in a hook.
 userSchema.pre("validate", function requireAnIdentifier() {
   if (!this.email && !this.mobileNumber) {
     this.invalidate("email", "Either email or mobileNumber is required.");
   }
 });
 
-// Partial unique indexes: uniqueness only applies to documents that actually
-// have the field, so accounts without an email or mobile number don't collide
-// on null. Soft-deleted accounts keep their identifiers reserved.
 userSchema.index(
   { email: 1 },
   { unique: true, partialFilterExpression: { email: { $type: "string" } } },
@@ -76,7 +72,6 @@ userSchema.methods.canAuthenticate = function canAuthenticate() {
   return this.isActive && !this.isDeleted;
 };
 
-// Whitelisted public shape. Anything not listed here never leaves the API.
 userSchema.methods.toSafeObject = function toSafeObject() {
   return {
     id: this._id.toString(),
@@ -90,8 +85,6 @@ userSchema.methods.toSafeObject = function toSafeObject() {
   };
 };
 
-// Defence in depth: if a user document is ever serialized directly, the
-// password hash is still stripped.
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.password;

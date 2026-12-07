@@ -24,11 +24,14 @@ const verify = (token, secret, expectedType) => {
   return payload;
 };
 
-export const signAccessToken = ({ userId, sessionId }) =>
-  sign(
+export const signAccessToken = ({ userId, sessionId }) => {
+  const token = sign(
     { sub: String(userId), sid: String(sessionId), typ: TOKEN_TYPES.ACCESS },
     authConfig.accessToken,
   );
+  const { exp } = jwt.decode(token);
+  return { token, expiresAt: new Date(exp * 1000) };
+};
 
 export const signRefreshToken = ({ userId, sessionId }) => {
   const token = sign(
@@ -51,11 +54,8 @@ export const verifyAccessToken = (token) =>
 export const verifyRefreshToken = (token) =>
   verify(token, authConfig.refreshToken.secret, TOKEN_TYPES.REFRESH);
 
-// Stored refresh tokens and one-time tokens are high-entropy, so a fast
-// SHA-256 hash is sufficient (bcrypt is only needed for low-entropy passwords).
 export const hashToken = (value) =>
   crypto.createHash("sha256").update(String(value)).digest("hex");
 
 export const generateSecureToken = (bytes = 32) =>
   crypto.randomBytes(bytes).toString("hex");
-

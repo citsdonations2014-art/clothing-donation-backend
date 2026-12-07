@@ -47,7 +47,8 @@ export const ERROR_MESSAGES = Object.freeze({
   invalidCredentials: "Invalid credentails",
   accountInactive: "This account has been deactivated. Please contact support.",
   sessionRevoked: "Your session has ended. Please log in again.",
-  invalidResetToken: "The password reset link is invalid or has expired.",
+  invalidResetToken:
+    "This password reset link is invalid. Please request a new one.",
   tooManyRequests: "Too many requests. Please try again later.",
   deliveryUnavailable:
     "This feature is temporarily unavailable. Please try again later.",

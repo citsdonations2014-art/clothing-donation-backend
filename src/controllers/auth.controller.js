@@ -5,22 +5,44 @@ import * as authService from "../services/auth.service.js";
 
 const { cookie } = authConfig;
 
-const baseCookieOptions = () => ({
+const baseCookieOptions = (path) => ({
   httpOnly: true,
   secure: cookie.secure,
   sameSite: cookie.sameSite,
-  path: cookie.path,
+  path,
   domain: cookie.domain,
 });
 
-const setRefreshCookie = (res, token, expiresAt) =>
-  res.cookie(cookie.refreshTokenName, token, {
-    ...baseCookieOptions(),
+const setTokenCookie = (res, name, path, token, expiresAt) =>
+  res.cookie(name, token, {
+    ...baseCookieOptions(path),
     expires: expiresAt,
   });
 
-const clearRefreshCookie = (res) =>
-  res.clearCookie(cookie.refreshTokenName, baseCookieOptions());
+const clearTokenCookie = (res, name, path) =>
+  res.clearCookie(name, baseCookieOptions(path));
+
+const setAuthCookies = (res, result) => {
+  setTokenCookie(
+    res,
+    cookie.accessTokenName,
+    cookie.accessTokenPath,
+    result.accessToken,
+    result.accessTokenExpiresAt,
+  );
+  setTokenCookie(
+    res,
+    cookie.refreshTokenName,
+    cookie.refreshTokenPath,
+    result.refreshToken,
+    result.refreshTokenExpiresAt,
+  );
+};
+
+const clearAuthCookies = (res) => {
+  clearTokenCookie(res, cookie.accessTokenName, cookie.accessTokenPath);
+  clearTokenCookie(res, cookie.refreshTokenName, cookie.refreshTokenPath);
+};
 
 const readRefreshCookie = (req) => req.cookies?.[cookie.refreshTokenName];
 
@@ -29,12 +51,7 @@ const requestMeta = (req) => ({
   ipAddress: req.ip,
 });
 
-const authData = ({ user, accessToken }) => ({
-  user: user.toSafeObject(),
-  accessToken,
-  tokenType: "Bearer",
-  accessTokenExpiresIn: authConfig.accessToken.expiry,
-});
+const authData = ({ user }) => ({ user: user.toSafeObject() });
 
 // Development only (see authConfig.exposeDevTokens): one-time tokens are
 // echoed so flows can be tested before an email provider is connected.
@@ -52,7 +69,7 @@ export const register = asyncHandler(async (req, res) => {
 
 export const login = asyncHandler(async (req, res) => {
   const result = await authService.login(req.body, requestMeta(req));
-  setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
+  setAuthCookies(res, result);
   return sendSuccess(res, {
     message: "Login successful",
     data: authData(result),
@@ -62,20 +79,20 @@ export const login = asyncHandler(async (req, res) => {
 export const refreshToken = asyncHandler(async (req, res) => {
   try {
     const result = await authService.refreshSession(readRefreshCookie(req));
-    setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
+    setAuthCookies(res, result);
     return sendSuccess(res, {
       message: "Token refreshed successfully",
       data: authData(result),
     });
   } catch (error) {
-    clearRefreshCookie(res);
+    clearAuthCookies(res);
     throw error;
   }
 });
 
 export const logout = asyncHandler(async (req, res) => {
   await authService.logout(readRefreshCookie(req));
-  clearRefreshCookie(res);
+  clearAuthCookies(res);
   return sendSuccess(res, { message: "Logged out successfully" });
 });
 
@@ -96,7 +113,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
 export const resetPassword = asyncHandler(async (req, res) => {
   await authService.resetPassword(req.body);
-  clearRefreshCookie(res);
+  clearAuthCookies(res);
   return sendSuccess(res, {
     message: "Password has been reset successfully. Please log in again.",
   });

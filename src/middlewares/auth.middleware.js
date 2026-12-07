@@ -1,10 +1,12 @@
 import ApiError from "../utils/ApiError.js";
 import { ERROR_CODES, ERROR_MESSAGES } from "../constants/errorMessages.js";
+import authConfig from "../config/auth.config.js";
 import User from "../models/User.model.js";
 import AuthSession from "../models/AuthSession.model.js";
 import { verifyAccessToken } from "../utils/token.js";
 import { accountInactive } from "../services/auth.service.js";
 import asyncHandler from "./asyncHandler.middleware.js";
+import { isTrustedOrigin } from "./trustedOrigin.middleware.js";
 
 const extractBearerToken = (req) => {
   const header = req.get("authorization");
@@ -13,24 +15,23 @@ const extractBearerToken = (req) => {
   return scheme?.toLowerCase() === "bearer" && token ? token.trim() : undefined;
 };
 
-/**
- * Verifies the access token (Authorization: Bearer <token>), then re-checks
- * the user and session in the database so deactivation, deletion, logout and
- * password resets take effect immediately rather than when the JWT expires.
- *
- * Sets req.user (safe profile) and req.auth ({ userId, sessionId }). Identity
- * comes only from the verified token, never from the request body.
- */
 export const authenticate = asyncHandler(async (req, res, next) => {
-  const token = extractBearerToken(req);
+  const bearerToken = extractBearerToken(req);
+  const cookieToken = req.cookies?.[authConfig.cookie.accessTokenName];
+  const token = bearerToken ?? cookieToken;
+
   if (!token) {
     throw new ApiError(401, ERROR_MESSAGES.unauthorized, {
       errorCode: ERROR_CODES.UNAUTHORIZED,
     });
   }
 
-  // Expired/invalid signatures throw jsonwebtoken errors, which
-  // errorMiddleware already maps to 401 TOKEN_EXPIRED / INVALID_TOKEN.
+  if (!bearerToken && cookieToken && !isTrustedOrigin(req.get("origin"))) {
+    throw new ApiError(403, ERROR_MESSAGES.forbiddenOrigin, {
+      errorCode: ERROR_CODES.FORBIDDEN,
+    });
+  }
+
   const payload = verifyAccessToken(token);
 
   const [user, sessionActive] = await Promise.all([

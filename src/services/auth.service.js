@@ -54,11 +54,12 @@ const duplicateAccountError = (fields) => {
   });
 };
 
-export const registerDonor = async ({
+const createAccount = async ({
   fullName,
   email,
   mobileNumber,
   password,
+  role,
 }) => {
   const existing = await User.find({ $or: [{ email }, { mobileNumber }] })
     .select("email mobileNumber")
@@ -78,7 +79,7 @@ export const registerDonor = async ({
       email,
       mobileNumber,
       password: await hashPassword(password),
-      role: ROLES.DONOR,
+      role,
     });
   } catch (error) {
     if (error?.code === 11000) {
@@ -89,6 +90,12 @@ export const registerDonor = async ({
     throw error;
   }
 };
+
+export const registerDonor = (account) =>
+  createAccount({ ...account, role: ROLES.DONOR });
+
+export const createAdmin = (account) =>
+  createAccount({ ...account, role: ROLES.ADMIN });
 
 const createSession = async (user, meta = {}) => {
   const sessionId = new mongoose.Types.ObjectId();
@@ -103,8 +110,11 @@ const createSession = async (user, meta = {}) => {
     ipAddress: meta.ipAddress?.slice(0, 64),
   });
 
+  const access = signAccessToken({ userId: user._id, sessionId });
+
   return {
-    accessToken: signAccessToken({ userId: user._id, sessionId }),
+    accessToken: access.token,
+    accessTokenExpiresAt: access.expiresAt,
     refreshToken: refresh.token,
     refreshTokenExpiresAt: refresh.expiresAt,
   };
@@ -185,9 +195,12 @@ export const refreshSession = async (rawRefreshToken) => {
     throw sessionRevoked();
   }
 
+  const access = signAccessToken({ userId: user._id, sessionId: session._id });
+
   return {
     user,
-    accessToken: signAccessToken({ userId: user._id, sessionId: session._id }),
+    accessToken: access.token,
+    accessTokenExpiresAt: access.expiresAt,
     refreshToken: next.token,
     refreshTokenExpiresAt: next.expiresAt,
   };

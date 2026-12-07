@@ -32,8 +32,10 @@ const authConfig = Object.freeze({
   bcryptSaltRounds: toInt(process.env.BCRYPT_SALT_ROUNDS, 12),
 
   cookie: Object.freeze({
+    accessTokenName: "accessToken",
+    accessTokenPath: "/api/v1",
     refreshTokenName: "refreshToken",
-    path: "/api/v1/auth",
+    refreshTokenPath: "/api/v1/auth",
     secure: process.env.COOKIE_SECURE
       ? process.env.COOKIE_SECURE === "true"
       : isProduction,

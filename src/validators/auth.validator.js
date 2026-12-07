@@ -6,6 +6,7 @@ import {
   normalizeEmail,
   normalizeMobileNumber,
 } from "../utils/normalize.js";
+import { ERROR_CODES, ERROR_MESSAGES } from "../constants/errorMessages.js";
 
 /*
  * Each validator takes the raw request body and returns { value, errors }.
@@ -134,7 +135,11 @@ const readIdentifier = (ctx) => {
   return undefined;
 };
 
-const result = (ctx, value) => ({ value, errors: ctx.errors });
+const result = (ctx, value, metadata = {}) => ({
+  value,
+  errors: ctx.errors,
+  ...metadata,
+});
 
 export const registerValidator = (body) => {
   const ctx = createContext(body, [
@@ -186,12 +191,28 @@ export const forgotPasswordValidator = (body) => {
 
 export const resetPasswordValidator = (body) => {
   const ctx = createContext(body, ["token", "password", "confirmPassword"]);
+  const rawToken = ctx.source.token;
+  const tokenMissing =
+    rawToken === undefined ||
+    rawToken === null ||
+    rawToken === "" ||
+    (typeof rawToken === "string" && !rawToken.trim());
   const token = readString(ctx, "token", { label: "Reset token" });
   if (token && !RESET_TOKEN_REGEX.test(token)) {
     ctx.errors.push({ field: "token", message: "Reset token is invalid." });
   }
   const password = readNewPassword(ctx);
-  return result(ctx, { token, password });
+  return result(
+    ctx,
+    { token, password },
+    tokenMissing
+      ? {
+          statusCode: 400,
+          errorCode: ERROR_CODES.INVALID_RESET_TOKEN,
+          message: ERROR_MESSAGES.invalidResetToken,
+        }
+      : undefined,
+  );
 };
 
 

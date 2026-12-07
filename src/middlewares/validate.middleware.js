@@ -15,11 +15,17 @@ export const validate = (validator) => (req, res, next) => {
     );
   }
 
-  const { value, errors } = validator(body);
+  const {
+    value,
+    errors,
+    message,
+    statusCode = 422,
+    errorCode = ERROR_CODES.VALIDATION_ERROR,
+  } = validator(body);
   if (errors.length) {
     return next(
-      new ApiError(422, ERROR_MESSAGES.validation, {
-        errorCode: ERROR_CODES.VALIDATION_ERROR,
+      new ApiError(statusCode, message ?? ERROR_MESSAGES.validation, {
+        errorCode,
         errors,
       }),
     );

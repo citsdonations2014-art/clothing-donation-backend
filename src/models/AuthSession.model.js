@@ -1,7 +1,5 @@
 import mongoose from "mongoose";
 
-// One document per login (device/browser). The refresh token itself is never
-// stored, only its SHA-256 hash, which is replaced on every rotation.
 const authSessionSchema = new mongoose.Schema(
   {
     user: {
@@ -25,7 +23,7 @@ const authSessionSchema = new mongoose.Schema(
 );
 
 authSessionSchema.index({ user: 1, revokedAt: 1 });
-// MongoDB removes sessions automatically once the refresh token has expired.
+
 authSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const AuthSession =

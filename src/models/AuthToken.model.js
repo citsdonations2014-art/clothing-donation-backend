@@ -4,7 +4,6 @@ export const AUTH_TOKEN_PURPOSES = Object.freeze({
   PASSWORD_RESET: "password_reset",
 });
 
-// Only a hash of the single-use password reset token is stored.
 const authTokenSchema = new mongoose.Schema(
   {
     user: {

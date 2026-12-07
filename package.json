@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/",
-    "dev": "nodemon app.js"
+    "dev": "nodemon app.js",
+    "seed:super-admin": "node scripts/seed-super-admin.js"
   },
   "keywords": [],
   "author": "",
