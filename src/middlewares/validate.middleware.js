@@ -2,15 +2,14 @@ import ApiError from "../utils/ApiError.js";
 import { ERROR_CODES, ERROR_MESSAGES } from "../constants/errorMessages.js";
 
 /**
- * Runs a validator ({ value, errors }) against req.body. On success req.body
- * is replaced with the whitelisted, normalized value.
+ * Keeps the existing body contract and stores normalized route/query data in locals.
  */
-export const validate = (validator) => (req, res, next) => {
-  const body = req.body ?? {};
-  if (typeof body !== "object" || Array.isArray(body)) {
+export const validate = (validator, source = "body") => (req, res, next) => {
+  const input = req[source] ?? {};
+  if (typeof input !== "object" || Array.isArray(input)) {
     return next(
       new ApiError(400, ERROR_MESSAGES.invalidRequest, {
-        errorCode: ERROR_CODES.INVALID_REQUEST_BODY,
+        errorCode: source === "body" ? ERROR_CODES.INVALID_REQUEST_BODY : ERROR_CODES.BAD_REQUEST,
       }),
     );
   }
@@ -21,7 +20,7 @@ export const validate = (validator) => (req, res, next) => {
     message,
     statusCode = 422,
     errorCode = ERROR_CODES.VALIDATION_ERROR,
-  } = validator(body);
+  } = validator(input);
   if (errors.length) {
     return next(
       new ApiError(statusCode, message ?? ERROR_MESSAGES.validation, {
@@ -31,7 +30,8 @@ export const validate = (validator) => (req, res, next) => {
     );
   }
 
-  req.body = value;
+  if (source === "body") req.body = value;
+  else res.locals[source] = value;
   return next();
 };
 

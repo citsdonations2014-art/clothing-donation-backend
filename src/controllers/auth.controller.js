@@ -102,6 +102,14 @@ export const getCurrentUser = (req, res) =>
     data: { user: req.user },
   });
 
+export const updateCurrentUser = asyncHandler(async (req, res) => {
+  const user = await authService.updateProfile(req.auth.userId, req.body);
+  return sendSuccess(res, {
+    message: "Profile updated successfully.",
+    data: { user: user.toSafeObject() },
+  });
+});
+
 export const forgotPassword = asyncHandler(async (req, res) => {
   const { debugToken } = await authService.forgotPassword(req.body);
   return sendSuccess(res, {

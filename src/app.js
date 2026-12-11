@@ -3,8 +3,11 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import authConfig from "./config/auth.config.js";
+import { DONATION_PHOTO_ROUTE } from "./constants/donations.js";
 import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import donationRoutes, { donationPhotoRoutes, pickupRoutes } from "./routes/donation.routes.js";
+import serviceAreaRoutes from "./routes/serviceArea.routes.js";
 import notFoundMiddleware from "./middlewares/notFound.middleware.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
 
@@ -37,6 +40,10 @@ app.use(cookieParser());
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/donations", donationRoutes);
+app.use(DONATION_PHOTO_ROUTE, donationPhotoRoutes);
+app.use("/api/v1/pickups", pickupRoutes);
+app.use("/api/v1/service-areas", serviceAreaRoutes);
 
 // Register API routes above these terminal middlewares.
 app.use(notFoundMiddleware);

@@ -16,6 +16,7 @@ import {
   loginValidator,
   registerValidator,
   resetPasswordValidator,
+  updateProfileValidator,
 } from "../validators/auth.validator.js";
 
 const router = Router();
@@ -41,6 +42,13 @@ router.post(
 );
 router.post("/logout", requireTrustedOrigin, authController.logout);
 router.get("/me", authenticate, authController.getCurrentUser);
+router.patch(
+  "/me",
+  authenticate,
+  requireTrustedOrigin,
+  validate(updateProfileValidator),
+  authController.updateCurrentUser,
+);
 
 router.post(
   "/forgot-password",

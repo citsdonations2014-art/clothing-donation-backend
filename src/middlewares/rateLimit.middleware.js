@@ -72,3 +72,9 @@ export const refreshLimiter = createLimiter({
   windowMs: 15 * MINUTE,
   limit: envInt("REFRESH_RATE_LIMIT_PER_IP", 60),
 });
+
+export const donationCreateLimiter = createLimiter({
+  windowMs: 60 * MINUTE,
+  limit: envInt("DONATION_CREATE_RATE_LIMIT_PER_ACCOUNT", 20),
+  keyGenerator: (req) => req.auth.userId,
+});

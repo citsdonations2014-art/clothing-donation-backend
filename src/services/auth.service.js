@@ -97,6 +97,24 @@ export const registerDonor = (account) =>
 export const createAdmin = (account) =>
   createAccount({ ...account, role: ROLES.ADMIN });
 
+export const createPickupStaff = (account) =>
+  createAccount({ ...account, role: ROLES.PICKUP_STAFF });
+
+export const updateProfile = async (userId, updates) => {
+  try {
+    const user = await User.findOneAndUpdate(
+      { _id: userId, isActive: true, isDeleted: false },
+      { $set: updates },
+      { returnDocument: "after", runValidators: true },
+    );
+    if (!user) throw accountInactive();
+    return user;
+  } catch (error) {
+    if (error?.code === 11000) throw duplicateAccountError(["mobileNumber"]);
+    throw error;
+  }
+};
+
 const createSession = async (user, meta = {}) => {
   const sessionId = new mongoose.Types.ObjectId();
   const refresh = signRefreshToken({ userId: user._id, sessionId });

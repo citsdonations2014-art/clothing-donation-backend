@@ -141,15 +141,7 @@ const result = (ctx, value, metadata = {}) => ({
   ...metadata,
 });
 
-export const registerValidator = (body) => {
-  const ctx = createContext(body, [
-    "fullName",
-    "email",
-    "mobileNumber",
-    "password",
-    "confirmPassword",
-  ]);
-
+const readFullName = (ctx) => {
   let fullName = readString(ctx, "fullName", { label: "Full name" });
   if (fullName !== undefined) {
     fullName = collapseWhitespace(fullName);
@@ -165,12 +157,41 @@ export const registerValidator = (body) => {
       });
     }
   }
+  return fullName;
+};
 
+export const registerValidator = (body) => {
+  const ctx = createContext(body, [
+    "fullName",
+    "email",
+    "mobileNumber",
+    "password",
+    "confirmPassword",
+  ]);
+
+  const fullName = readFullName(ctx);
   const email = readEmail(ctx);
   const mobileNumber = readMobileNumber(ctx);
   const password = readNewPassword(ctx);
 
   return result(ctx, { fullName, email, mobileNumber, password });
+};
+
+export const updateProfileValidator = (body) => {
+  const ctx = createContext(body, ["fullName", "mobileNumber"]);
+  const updates = {};
+
+  if (Object.hasOwn(ctx.source, "fullName")) {
+    updates.fullName = readFullName(ctx);
+  }
+  if (Object.hasOwn(ctx.source, "mobileNumber")) {
+    updates.mobileNumber = readMobileNumber(ctx);
+  }
+  if (!Object.keys(updates).length && !ctx.errors.length) {
+    ctx.errors.push({ field: "profile", message: "Provide a full name or mobile number." });
+  }
+
+  return result(ctx, updates);
 };
 
 export const loginValidator = (body) => {
