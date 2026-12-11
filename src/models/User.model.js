@@ -45,6 +45,7 @@ const userSchema = new mongoose.Schema(
     profileImage: { type: String, default: null },
     lastLoginAt: { type: Date, default: null },
     passwordChangedAt: { type: Date, default: null },
+    sessionVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
@@ -88,6 +89,7 @@ userSchema.methods.toSafeObject = function toSafeObject() {
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.password;
+    delete ret.sessionVersion;
     delete ret.__v;
     return ret;
   },

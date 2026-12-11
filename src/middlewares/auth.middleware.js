@@ -34,14 +34,14 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
   const payload = verifyAccessToken(token);
 
-  const [user, sessionActive] = await Promise.all([
+  const [user, session] = await Promise.all([
     User.findById(payload.sub),
-    AuthSession.exists({
+    AuthSession.findOne({
       _id: payload.sid,
       user: payload.sub,
       revokedAt: null,
       expiresAt: { $gt: new Date() },
-    }),
+    }).select("sessionVersion"),
   ]);
 
   if (!user || user.isDeleted) {
@@ -49,7 +49,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
       errorCode: ERROR_CODES.INVALID_TOKEN,
     });
   }
-  if (!sessionActive) {
+  if (!session || session.sessionVersion !== user.sessionVersion) {
     throw new ApiError(401, ERROR_MESSAGES.sessionRevoked, {
       errorCode: ERROR_CODES.SESSION_REVOKED,
     });

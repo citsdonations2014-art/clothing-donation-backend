@@ -8,6 +8,7 @@ const authSessionSchema = new mongoose.Schema(
       required: true,
     },
     refreshTokenHash: { type: String, required: true, select: false },
+    sessionVersion: { type: Number, default: 0 },
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
     revokedReason: {

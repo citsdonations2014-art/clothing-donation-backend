@@ -115,6 +115,37 @@ export const updateProfile = async (userId, updates) => {
   }
 };
 
+export const changePassword = async (userId, { currentPassword, newPassword }) => {
+  const user = await User.findById(userId).select("+password");
+  if (!user?.canAuthenticate()) throw accountInactive();
+
+  if (!(await verifyPassword(currentPassword, user.password))) {
+    throw new ApiError(422, ERROR_MESSAGES.validation, {
+      errors: [
+        { field: "currentPassword", message: "Current password is incorrect." },
+      ],
+    });
+  }
+
+  const password = await hashPassword(newPassword);
+  // Commit the new hash and invalidate existing sessions in the same write.
+  const { matchedCount } = await User.updateOne(
+    {
+      _id: userId,
+      password: user.password,
+      isActive: { $ne: false },
+      isDeleted: { $ne: true },
+    },
+    {
+      $set: { password, passwordChangedAt: new Date() },
+      $inc: { sessionVersion: 1 },
+    },
+  );
+  if (!matchedCount) {
+    throw new ApiError(409, "Your account changed. Please sign in again.");
+  }
+};
+
 const createSession = async (user, meta = {}) => {
   const sessionId = new mongoose.Types.ObjectId();
   const refresh = signRefreshToken({ userId: user._id, sessionId });
@@ -123,6 +154,7 @@ const createSession = async (user, meta = {}) => {
     _id: sessionId,
     user: user._id,
     refreshTokenHash: hashToken(refresh.token),
+    sessionVersion: user.sessionVersion,
     expiresAt: refresh.expiresAt,
     userAgent: meta.userAgent?.slice(0, 256),
     ipAddress: meta.ipAddress?.slice(0, 64),
@@ -212,6 +244,7 @@ export const refreshSession = async (rawRefreshToken) => {
     if (user && !user.isDeleted) throw accountInactive();
     throw sessionRevoked();
   }
+  if (session.sessionVersion !== user.sessionVersion) throw sessionRevoked();
 
   const access = signAccessToken({ userId: user._id, sessionId: session._id });
 

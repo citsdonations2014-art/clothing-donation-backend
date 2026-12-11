@@ -64,14 +64,14 @@ const checkPasswordStrength = (ctx, field, password) => {
   }
 };
 
-const readNewPassword = (ctx) => {
+const readNewPassword = (ctx, field = "password") => {
   // Passwords are not trimmed: spaces are legitimate password characters.
-  const password = readString(ctx, "password", { trim: false });
+  const password = readString(ctx, field, { trim: false });
   const confirmPassword = readString(ctx, "confirmPassword", {
     label: "Confirm password",
     trim: false,
   });
-  checkPasswordStrength(ctx, "password", password);
+  checkPasswordStrength(ctx, field, password);
   if (password && confirmPassword && password !== confirmPassword) {
     ctx.errors.push({
       field: "confirmPassword",
@@ -203,6 +203,26 @@ export const loginValidator = (body) => {
     ctx.errors.push({ field: "password", message: "Password is too long." });
   }
   return result(ctx, { identifier, password });
+};
+
+export const changePasswordValidator = (body) => {
+  const ctx = createContext(body, [
+    "currentPassword",
+    "newPassword",
+    "confirmPassword",
+  ]);
+  const currentPassword = readString(ctx, "currentPassword", {
+    label: "Current password",
+    trim: false,
+  });
+  if (currentPassword && currentPassword.length > 128) {
+    ctx.errors.push({
+      field: "currentPassword",
+      message: "Current password is too long.",
+    });
+  }
+  const newPassword = readNewPassword(ctx, "newPassword");
+  return result(ctx, { currentPassword, newPassword });
 };
 
 export const forgotPasswordValidator = (body) => {

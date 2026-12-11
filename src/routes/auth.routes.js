@@ -4,6 +4,7 @@ import validate from "../middlewares/validate.middleware.js";
 import authenticate from "../middlewares/auth.middleware.js";
 import requireTrustedOrigin from "../middlewares/trustedOrigin.middleware.js";
 import {
+  changePasswordLimiter,
   loginAccountLimiter,
   loginIpLimiter,
   passwordResetLimiter,
@@ -12,6 +13,7 @@ import {
   registerLimiter,
 } from "../middlewares/rateLimit.middleware.js";
 import {
+  changePasswordValidator,
   forgotPasswordValidator,
   loginValidator,
   registerValidator,
@@ -48,6 +50,14 @@ router.patch(
   requireTrustedOrigin,
   validate(updateProfileValidator),
   authController.updateCurrentUser,
+);
+router.patch(
+  "/me/password",
+  authenticate,
+  requireTrustedOrigin,
+  validate(changePasswordValidator),
+  changePasswordLimiter,
+  authController.changePassword,
 );
 
 router.post(

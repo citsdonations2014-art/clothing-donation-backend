@@ -60,6 +60,13 @@ export const passwordResetLimiter = createLimiter({
   limit: envInt("PASSWORD_RESET_RATE_LIMIT_PER_IP", 5),
 });
 
+export const changePasswordLimiter = createLimiter({
+  windowMs: 15 * MINUTE,
+  limit: envInt("PASSWORD_CHANGE_RATE_LIMIT_PER_ACCOUNT", 5),
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.auth.userId,
+});
+
 export const resetPasswordTokenLimiter = createLimiter({
   windowMs: 15 * MINUTE,
   limit: envInt(

@@ -110,6 +110,14 @@ export const updateCurrentUser = asyncHandler(async (req, res) => {
   });
 });
 
+export const changePassword = asyncHandler(async (req, res) => {
+  await authService.changePassword(req.auth.userId, req.body);
+  clearAuthCookies(res);
+  return sendSuccess(res, {
+    message: "Password updated successfully. Please sign in again.",
+  });
+});
+
 export const forgotPassword = asyncHandler(async (req, res) => {
   const { debugToken } = await authService.forgotPassword(req.body);
   return sendSuccess(res, {
